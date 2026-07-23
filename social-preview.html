@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Model Guesser social preview</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    background: #e7dfda;
+    color: #2d2724;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .preview {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 800px;
+    height: 420px;
+    padding: 39px 45px 29px;
+    overflow: hidden;
+    background: #faf7f5;
+  }
+
+  .topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #746a65;
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  .edition {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #f9e8e1;
+    color: #98462f;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  h1 {
+    margin: 23px 0 5px;
+    font-size: 51px;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+
+  .prompt {
+    margin: 0;
+    color: #746a65;
+    font-size: 19px;
+    line-height: 1.35;
+  }
+
+  .transcripts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  .transcript {
+    padding: 15px 17px 17px;
+    border: 1px solid #e7dfda;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 8px 22px rgb(93 57 43 / 7%);
+  }
+
+  .transcript-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 13px;
+    font-size: 15px;
+    font-weight: 750;
+  }
+
+  .letter {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: #d97757;
+    color: #21100b;
+    font-size: 13px;
+  }
+
+  .line {
+    height: 7px;
+    margin-top: 8px;
+    border-radius: 999px;
+    background: #eee8e4;
+  }
+
+  .line.short {
+    width: 72%;
+  }
+
+  .domain {
+    margin: auto 0 0;
+    color: #98462f;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+</style>
+</head>
+<body>
+<main class="preview" role="img" aria-label="Model Guesser for IMO 2026, with two anonymous transcript cards labeled A and B.">
+  <div class="topline">
+    <span class="edition">IMO 2026</span>
+    <span>Six problems · Two transcripts</span>
+  </div>
+  <h1>Model guesser</h1>
+  <p class="prompt">Can you tell which solution transcript came from Fable?</p>
+  <div class="transcripts">
+    <section class="transcript" aria-label="Transcript A">
+      <div class="transcript-header"><span class="letter">A</span> Transcript A</div>
+      <div class="line"></div>
+      <div class="line"></div>
+      <div class="line short"></div>
+    </section>
+    <section class="transcript" aria-label="Transcript B">
+      <div class="transcript-header"><span class="letter">B</span> Transcript B</div>
+      <div class="line"></div>
+      <div class="line"></div>
+      <div class="line short"></div>
+    </section>
+  </div>
+  <p class="domain">changjonathanc.github.io/model-guesser</p>
+</main>
+</body>
+</html>
