@@ -14,12 +14,17 @@
   const liveStatus = document.getElementById("live-status");
   const scoreValue = document.getElementById("score-value");
   const scoreSummary = document.getElementById("score-summary");
+  const shareOnXLink = document.getElementById("share-x-button");
+  const copyResultButton = document.getElementById("copy-result-button");
+  const shareStatus = document.getElementById("share-status");
   const reviewToolbar = document.getElementById("review-toolbar");
   const reviewScore = document.getElementById("review-score");
   const reviewButton = document.getElementById("review-button");
   const reviewPlayAgainButton = document.getElementById("review-play-again-button");
   const restartButton = document.getElementById("restart-button");
   const modeInputs = [...document.querySelectorAll('input[name="view-mode"]')];
+  const siteUrl = "https://changjonathanc.github.io/model-guesser/";
+  let currentShareText = "";
 
   const state = {
     index: 0,
@@ -28,22 +33,52 @@
     rounds: [],
   };
 
-  function randomBit() {
+  function randomInteger(maxExclusive) {
     if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
       const value = new Uint32Array(1);
-      globalThis.crypto.getRandomValues(value);
-      return value[0] & 1;
+      const range = 0x100000000;
+      const limit = range - (range % maxExclusive);
+
+      do {
+        globalThis.crypto.getRandomValues(value);
+      } while (value[0] >= limit);
+
+      return value[0] % maxExclusive;
     }
 
-    return Math.random() < 0.5 ? 0 : 1;
+    return Math.floor(Math.random() * maxExclusive);
+  }
+
+  function shuffle(values) {
+    const shuffled = [...values];
+
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const otherIndex = randomInteger(index + 1);
+      [shuffled[index], shuffled[otherIndex]] =
+        [shuffled[otherIndex], shuffled[index]];
+    }
+
+    return shuffled;
   }
 
   function newRounds() {
-    return quizData.questions.map(function (question) {
-      const order = randomBit() === 0 ? [0, 1] : [1, 0];
+    const half = quizData.questions.length / 2;
+    const correctSides = shuffle(
+      quizData.questions.map(function (_, index) {
+        return index < half ? 0 : 1;
+      }),
+    );
+
+    return quizData.questions.map(function (question, index) {
+      const correctSide = correctSides[index];
+      const otherTranscript = 1 - question.answer;
+      const order = correctSide === 0
+        ? [question.answer, otherTranscript]
+        : [otherTranscript, question.answer];
+
       return {
         order,
-        correctSide: order.indexOf(question.answer),
+        correctSide,
         choice: null,
       };
     });
@@ -139,6 +174,49 @@
     }, 0);
   }
 
+  function prepareShareResult(score) {
+    currentShareText =
+      "I scored " + score + "/" + quizData.questions.length +
+      " on Model Guesser: IMO 2026. Can you beat me?";
+
+    const intentUrl = new URL("https://twitter.com/intent/tweet");
+    intentUrl.searchParams.set("text", currentShareText);
+    intentUrl.searchParams.set("url", siteUrl);
+    shareOnXLink.href = intentUrl.toString();
+    copyResultButton.textContent = "Copy result";
+    shareStatus.textContent = "";
+  }
+
+  function copyWithFallback(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.append(textarea);
+    textarea.select();
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    return copied;
+  }
+
+  async function copyResult() {
+    const text = currentShareText + "\n" + siteUrl;
+
+    try {
+      if (navigator.clipboard && globalThis.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else if (!copyWithFallback(text)) {
+        throw new Error("Copy command failed.");
+      }
+
+      copyResultButton.textContent = "Copied";
+      shareStatus.textContent = "Result copied.";
+    } catch {
+      shareStatus.textContent = "Copy failed. Try Share on X instead.";
+    }
+  }
+
   function renderQuestion(shouldScroll) {
     const question = quizData.questions[state.index];
     const round = state.rounds[state.index];
@@ -182,17 +260,19 @@
       ? "Choice saved. Calculating your score."
       : "Choice saved. Loading the next problem.";
 
-    window.setTimeout(function () {
-      if (state.phase !== "playing" || state.index !== answeredIndex) return;
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (state.phase !== "playing" || state.index !== answeredIndex) return;
 
-      if (isLastQuestion) {
-        renderResults();
-        return;
-      }
+        if (isLastQuestion) {
+          renderResults();
+          return;
+        }
 
-      state.index += 1;
-      renderQuestion(true);
-    }, 350);
+        state.index += 1;
+        renderQuestion(true);
+      });
+    });
   }
 
   function navigateProblems(offset) {
@@ -216,9 +296,10 @@
         ? "Perfect score. Transcript identities remain hidden."
         : "You identified " + score + " of " + quizData.questions.length +
           " correctly. Transcript identities remain hidden.";
+    prepareShareResult(score);
 
     resultsView.scrollIntoView({ block: "start" });
-    reviewButton.focus({ preventScroll: true });
+    shareOnXLink.focus({ preventScroll: true });
   }
 
   function reviewQuiz() {
@@ -243,6 +324,7 @@
     });
   });
 
+  copyResultButton.addEventListener("click", copyResult);
   reviewButton.addEventListener("click", reviewQuiz);
   restartButton.addEventListener("click", restartQuiz);
   reviewPlayAgainButton.addEventListener("click", restartQuiz);

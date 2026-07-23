@@ -451,12 +451,62 @@ main {
   color: var(--muted);
 }
 
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.share-x-button,
+.copy-result-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.share-x-button {
+  border: 1px solid #1d1d1f;
+  background: #1d1d1f;
+  color: #ffffff;
+}
+
+.share-x-button:hover {
+  border-color: #000000;
+  background: #000000;
+}
+
+.copy-result-button {
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent-text);
+}
+
+.copy-result-button:hover {
+  background: var(--accent-soft);
+}
+
+.share-status {
+  min-height: 1.35rem;
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
 .results-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.7rem;
-  margin-top: 1.5rem;
+  margin-top: 0.65rem;
 }
 
 .restart-button,
