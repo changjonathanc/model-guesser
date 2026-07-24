@@ -19,12 +19,71 @@
   const shareStatus = document.getElementById("share-status");
   const reviewToolbar = document.getElementById("review-toolbar");
   const reviewScore = document.getElementById("review-score");
+  const copyProblemButton = document.getElementById("copy-problem-button");
   const reviewButton = document.getElementById("review-button");
   const reviewPlayAgainButton = document.getElementById("review-play-again-button");
   const restartButton = document.getElementById("restart-button");
   const modeInputs = [...document.querySelectorAll('input[name="view-mode"]')];
   const siteUrl = "https://changjonathanc.github.io/model-guesser/";
   let currentShareText = "";
+
+  const problemSourceText = [
+    String.raw`There are \(2026\) integers greater than \(1\) written on a blackboard, not necessarily different. In a move, Confucius chooses two integers \(m>1\) and \(n>1\) from different places on the blackboard and replaces these two integers with
+
+\[ \gcd(m,n) \qquad\text{and}\qquad \frac{\operatorname{lcm}(m,n)}{\gcd(m,n)}. \]
+
+He continues to make moves while it is possible to do so.
+
+(a) Prove that, regardless of the choices of Confucius, after finitely many moves, exactly one integer \(M\) on the blackboard is greater than \(1\).
+
+(b) Prove that the value of \(M\) does not depend on the choices of Confucius.
+
+_(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive integers \(x\) and \(y\), and \(\operatorname{lcm}(x,y)\) denotes the least common multiple of \(x\) and \(y\).)_`,
+    String.raw`Let \(ABC\) be a triangle and let points \(M\) and \(N\) be the midpoints of sides \(AB\) and \(AC\), respectively. Let points \(K\) and \(L\) be chosen strictly inside triangles \(BMC\) and \(BNC\), respectively, such that \(K\) lies strictly inside triangle \(ABL\) and \(L\) lies strictly inside triangle \(AKC\). Suppose that
+
+\[ \angle KBA=\angle ACL,\qquad \angle LBK=\angle LNC,\qquad\text{and}\qquad \angle LCK=\angle BMK. \]
+
+Let \(O\) be the circumcentre of triangle \(AKL\). Prove that
+
+\[ OM=ON. \]`,
+    String.raw`Let \(n\) be a positive integer. Liu Bang and Xiang Yu have a stick of length \(1\) and want to divide it between themselves. Liu marks at most \(n\) points on the stick, and then Xiang marks at most \(n\) points on the stick. The marked points are distinct. Then, the stick is cut at all marked points, creating a number of pieces. Afterwards, they take turns claiming any unclaimed piece of the stick, with Liu going first. Each player’s goal is to maximise the total length of their own pieces.
+
+For each \(n\), determine the largest value \(c\) such that Liu may guarantee a total length of at least \(c\), regardless of Xiang’s play.`,
+    String.raw`Shan-Yu and Mulan are playing a game. Let \(\theta\) be an angle with
+
+\[ 0^\circ<\theta<180^\circ \]
+
+known to both players. Initially, Shan-Yu makes a paper triangle \(\mathcal T\) with measurements of his choice. Then, they repeatedly perform the following steps:
+
+- If \(\mathcal T\) has at least one angle measuring exactly \(\theta\), then the game stops and Mulan wins.
+
+- Otherwise, Mulan chooses a point \(P\) on the perimeter of \(\mathcal T\), different from its three vertices. She then makes a straight cut from \(P\) to the opposite vertex of \(\mathcal T\), splitting it into two triangles.
+
+- Shan-Yu discards one of the two triangles. The remaining triangle becomes the new \(\mathcal T\).
+
+
+For which real values of \(\theta\) can Mulan guarantee her victory in finitely many steps, no matter how Shan-Yu plays?`,
+    String.raw`Let \(\mathbb R_{>0}\) be the set of positive real numbers. Determine all functions
+
+\[ f:\mathbb R_{>0}\to\mathbb R_{>0} \]
+
+such that
+
+\[ \sqrt{\frac{x^2+f(y)^2}{2}} \;\geq\; \frac{f(x)+y}{2} \;\geq\; \sqrt{x f(y)} \]
+
+for every \(x,y\in\mathbb R_{>0}\).`,
+    String.raw`Let \(a_1,a_2,a_3,\ldots\) be an infinite sequence of positive integers greater than \(1\). Suppose that for all positive integers \(n\), the number \(a_{n+1}\) is the smallest positive integer greater than \(a_n\) such that
+
+\[ \gcd(a_{n+1},a_i)>1 \]
+
+for every \(i=1,2,\ldots,n\). Prove that there exist positive integers \(T\) and \(L\) such that
+
+\[ a_{n+T}=a_n+L \]
+
+for every positive integer \(n\).
+
+_(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive integers \(x\) and \(y\).)_`,
+  ];
 
   const state = {
     index: 0,
@@ -200,15 +259,33 @@
     return copied;
   }
 
+  async function writeToClipboard(text) {
+    if (navigator.clipboard && globalThis.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+
+    if (!copyWithFallback(text)) {
+      throw new Error("Copy command failed.");
+    }
+  }
+
+  async function copyProblem() {
+    const problemIndex = state.index;
+
+    try {
+      await writeToClipboard(problemSourceText[problemIndex]);
+      if (state.index === problemIndex) copyProblemButton.textContent = "Copied";
+    } catch {
+      if (state.index === problemIndex) copyProblemButton.textContent = "Copy failed";
+    }
+  }
+
   async function copyResult() {
     const text = currentShareText + "\n" + siteUrl;
 
     try {
-      if (navigator.clipboard && globalThis.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-      } else if (!copyWithFallback(text)) {
-        throw new Error("Copy command failed.");
-      }
+      await writeToClipboard(text);
 
       copyResultButton.textContent = "Copied";
       shareStatus.textContent = "Result copied.";
@@ -230,6 +307,7 @@
     previousProblemButton.disabled = state.index === 0;
     nextProblemButton.disabled = state.index === quizData.questions.length - 1;
     reviewToolbar.hidden = !isReview;
+    copyProblemButton.textContent = "Copy";
     if (isReview) {
       reviewScore.textContent = getScore() + " / " + quizData.questions.length;
     }
@@ -324,6 +402,7 @@
     });
   });
 
+  copyProblemButton.addEventListener("click", copyProblem);
   copyResultButton.addEventListener("click", copyResult);
   reviewButton.addEventListener("click", reviewQuiz);
   restartButton.addEventListener("click", restartQuiz);
@@ -337,6 +416,9 @@
 
   if (quizData.questions.length !== 6) {
     throw new Error("The quiz must contain exactly six questions.");
+  }
+  if (problemSourceText.length !== quizData.questions.length) {
+    throw new Error("Each problem must have matching source text.");
   }
 
   state.rounds = newRounds();
