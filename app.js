@@ -24,8 +24,13 @@
   const reviewPlayAgainButton = document.getElementById("review-play-again-button");
   const restartButton = document.getElementById("restart-button");
   const modeInputs = [...document.querySelectorAll('input[name="view-mode"]')];
-  const siteUrl = "https://changjonathanc.github.io/model-guesser/";
+  const quizTimer = document.querySelector("[data-quiz-timer]");
+  const scoreTime = document.querySelector("[data-score-time]");
+  const siteUrl =
+    quizData.siteUrl || "https://changjonathanc.github.io/model-guesser/";
+  const shareTitle = quizData.shareTitle || "Model Guesser: IMO 2026";
   let currentShareText = "";
+  let timerInterval = null;
 
   const problemSourceText = [
     String.raw`There are \(2026\) integers greater than \(1\) written on a blackboard, not necessarily different. In a move, Confucius chooses two integers \(m>1\) and \(n>1\) from different places on the blackboard and replaces these two integers with
@@ -90,7 +95,83 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
     mode: "rendered",
     phase: "playing",
     rounds: [],
+    startedAt: null,
+    elapsedMs: null,
   };
+
+  function formatElapsed(milliseconds) {
+    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const clock = minutes + ":" + String(seconds).padStart(2, "0");
+
+    return hours > 0 ? hours + ":" + String(minutes).padStart(2, "0") +
+      ":" + String(seconds).padStart(2, "0") : clock;
+  }
+
+  function formatShareElapsed(milliseconds) {
+    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const parts = [];
+
+    if (hours > 0) parts.push(hours + "h");
+    if (minutes > 0) parts.push(minutes + "m");
+    if (seconds > 0 || parts.length === 0) parts.push(seconds + "s");
+    return parts.join(" ");
+  }
+
+  function updateTimer() {
+    if (!quizTimer || state.startedAt === null) return;
+    const elapsed = state.elapsedMs === null
+      ? globalThis.performance.now() - state.startedAt
+      : state.elapsedMs;
+    quizTimer.textContent = formatElapsed(elapsed);
+  }
+
+  function stopTimer() {
+    if (timerInterval !== null) {
+      window.clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function startTimer() {
+    stopTimer();
+    state.startedAt = globalThis.performance.now();
+    state.elapsedMs = null;
+    if (quizTimer) {
+      quizTimer.hidden = false;
+      updateTimer();
+      timerInterval = window.setInterval(updateTimer, 1000);
+    }
+  }
+
+  function finishTimer() {
+    if (state.startedAt === null || state.elapsedMs !== null) return;
+    state.elapsedMs = Math.max(
+      0,
+      globalThis.performance.now() - state.startedAt,
+    );
+    stopTimer();
+    updateTimer();
+  }
+
+  function resetTimer() {
+    stopTimer();
+    state.startedAt = null;
+    state.elapsedMs = null;
+    if (quizTimer) {
+      quizTimer.hidden = true;
+      quizTimer.textContent = "0:00";
+    }
+    if (scoreTime) {
+      scoreTime.hidden = true;
+      scoreTime.textContent = "";
+    }
+  }
 
   function randomInteger(maxExclusive) {
     if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
@@ -234,9 +315,12 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
   }
 
   function prepareShareResult(score) {
+    const timingText = state.elapsedMs === null
+      ? ""
+      : " in " + formatShareElapsed(state.elapsedMs);
     currentShareText =
       "I scored " + score + "/" + quizData.questions.length +
-      " on Model Guesser: IMO 2026. Can you beat me?";
+      timingText + " on " + shareTitle + ". Can you beat me?";
 
     const intentUrl = new URL("https://twitter.com/intent/tweet");
     intentUrl.searchParams.set("text", currentShareText);
@@ -307,6 +391,7 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
     previousProblemButton.disabled = state.index === 0;
     nextProblemButton.disabled = state.index === quizData.questions.length - 1;
     reviewToolbar.hidden = !isReview;
+    if (quizTimer) quizTimer.hidden = state.phase !== "playing";
     copyProblemButton.textContent = "Copy";
     if (isReview) {
       reviewScore.textContent = getScore() + " / " + quizData.questions.length;
@@ -334,6 +419,7 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
       if (Number(button.dataset.side) === side) button.classList.add("is-selected");
     });
     const isLastQuestion = answeredIndex === quizData.questions.length - 1;
+    if (isLastQuestion) finishTimer();
     liveStatus.textContent = isLastQuestion
       ? "Choice saved. Calculating your score."
       : "Choice saved. Loading the next problem.";
@@ -365,15 +451,20 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
   function renderResults() {
     const score = getScore();
 
+    finishTimer();
     state.phase = "results";
     questionView.hidden = true;
     resultsView.hidden = false;
     scoreValue.textContent = score + " / " + quizData.questions.length;
     scoreSummary.textContent =
       score === quizData.questions.length
-        ? "Perfect score. Transcript identities remain hidden."
+        ? "Perfect score."
         : "You identified " + score + " of " + quizData.questions.length +
-          " correctly. Transcript identities remain hidden.";
+          " correctly.";
+    if (scoreTime && state.elapsedMs !== null) {
+      scoreTime.hidden = false;
+      scoreTime.textContent = "Time " + formatElapsed(state.elapsedMs);
+    }
     prepareShareResult(score);
 
     resultsView.scrollIntoView({ block: "start" });
@@ -387,9 +478,11 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
   }
 
   function restartQuiz() {
+    resetTimer();
     state.phase = "playing";
     state.index = 0;
     state.rounds = newRounds();
+    if (quizTimer) startTimer();
     renderQuestion(true);
   }
 
@@ -422,5 +515,6 @@ _(Note that \(\gcd(x,y)\) denotes the greatest common divisor of positive intege
   }
 
   state.rounds = newRounds();
+  if (quizTimer) startTimer();
   renderQuestion(false);
 })();
